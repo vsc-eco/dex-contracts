@@ -191,8 +191,37 @@ func TestLpSlip_TooSmallForThePriceRefuses(t *testing.T) {
 	// HBD: there is no whole amount to take, so nothing is taken.
 	r := lpsDeposit(t, router, lpsAlice, "hbd", "hive", "1", "5000", "")
 	require.False(t, r.Success, "a deposit with no whole matching amount must refuse, not overpay")
+	require.Contains(t, r.ErrMsg, "amount1 is too small for the pool's price")
 	require.Equal(t, int64(1), ct.GetBalance(lpsAlice, ledger_db.Asset("hbd")))
 	require.Equal(t, int64(5_000), ct.GetBalance(lpsAlice, ledger_db.Asset("hive")))
+}
+
+func TestLpSlip_TooSmallAmount0Refuses(t *testing.T) {
+	ct, router := lpsSetup(t, "hbd", "hive", false)
+	ct.Deposit(lpsOwner, 1_000_000, ledger_db.Asset("hbd"))
+	ct.Deposit(lpsOwner, 100, ledger_db.Asset("hive"))
+	require.True(t, lpsDeposit(t, router, lpsOwner, "hbd", "hive", "1000000", "100", "").Success)
+	ct.Deposit(lpsAlice, 5_000, ledger_db.Asset("hbd"))
+	ct.Deposit(lpsAlice, 1, ledger_db.Asset("hive"))
+
+	// 5,000 HBD matches half a unit of HIVE here: nothing is taken.
+	r := lpsDeposit(t, router, lpsAlice, "hbd", "hive", "5000", "1", "")
+	require.False(t, r.Success)
+	require.Contains(t, r.ErrMsg, "amount0 is too small for the pool's price")
+	require.Equal(t, int64(5_000), ct.GetBalance(lpsAlice, ledger_db.Asset("hbd")))
+	require.Equal(t, int64(1), ct.GetBalance(lpsAlice, ledger_db.Asset("hive")))
+}
+
+func TestLpSlip_UnevenRatioRoundsTheDrawDown(t *testing.T) {
+	ct, router := lpsSeedNative(t, 10_000, 1_001)
+
+	// 1,001 HIVE matches 250.25 HBD: the router draws 250, never 251.
+	r := lpsDeposit(t, router, lpsAlice, "hbd", "hive", "10000", "1001", "")
+	require.True(t, r.Success, "deposit: %s", r.ErrMsg)
+	r0, r1, tlp, lp := lpsPool(ct, lpsAlice)
+	require.Equal(t, int64(9_750), ct.GetBalance(lpsAlice, ledger_db.Asset("hbd")), "250 HBD drawn")
+	require.Equal(t, int64(0), ct.GetBalance(lpsAlice, ledger_db.Asset("hive")))
+	require.Equal(t, []int64{100_250, 401_001, 200_500, 500}, []int64{r0, r1, tlp, lp})
 }
 
 // The mapped side (BTC) moves by transferFrom against an allowance to the
