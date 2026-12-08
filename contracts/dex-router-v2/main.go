@@ -1035,6 +1035,44 @@ func preFundAsset(asset string, amount string, toPool string, env *sdk.Env, draw
 	return nil
 }
 
+// matchPoolRatio returns the largest amounts within (max0, max1) that match
+// the pool's reserve ratio, as Uniswap V2's router does (amountBOptimal). The
+// pool mints LP on the smaller side, so anything above these amounts would
+// stay in the pool for the other LPs. Rounding is down, so the depositor never
+// gives more than the LP is worth by more than one unit. An empty pool takes
+// both amounts as given: the first deposit sets the price.
+func matchPoolRatio(poolId string, max0, max1 *big.Int) (*big.Int, *big.Int) {
+	r0 := poolBigInt(poolId, types.KeyReserve0)
+	r1 := poolBigInt(poolId, types.KeyReserve1)
+	if poolBigInt(poolId, types.KeyTotalLP).Sign() == 0 || r0.Sign() == 0 || r1.Sign() == 0 {
+		return max0, max1
+	}
+	opt1 := new(big.Int).Mul(max0, r1)
+	opt1.Div(opt1, r0)
+	if opt1.Cmp(max1) <= 0 {
+		if opt1.Sign() <= 0 {
+			ce.CustomAbort(ce.NewContractError(ce.ErrInput, "amount0 is too small for the pool's price"))
+		}
+		return max0, opt1
+	}
+	opt0 := new(big.Int).Mul(max1, r0)
+	opt0.Div(opt0, r1)
+	if opt0.Sign() <= 0 {
+		ce.CustomAbort(ce.NewContractError(ce.ErrInput, "amount1 is too small for the pool's price"))
+	}
+	return opt0, max1
+}
+
+// poolBigInt reads one of a pool's big-integer state keys (stored as
+// big-endian bytes, see the pool's setBigInt). A missing key reads as 0.
+func poolBigInt(poolId string, key string) *big.Int {
+	n := new(big.Int)
+	if v := sdk.ContractStateGet(poolId, key); v != nil && *v != "" {
+		n.SetBytes([]byte(*v))
+	}
+	return n
+}
+
 // Execute deposit (add liquidity)
 // Asset0/Asset1 are already normalized to alphabetical order by Execute().
 func executeDeposit(instruction types.DexInstruction) *string {
@@ -1052,21 +1090,27 @@ func executeDeposit(instruction types.DexInstruction) *string {
 		ce.CustomAbort(ce.NewContractError(ce.ErrInput, "amount1 must be a positive number"))
 	}
 
+	// LP-SLIP-1: take only the amounts that match the pool's price. The pool
+	// mints LP on the smaller side, so a surplus of the other side used to stay
+	// in the pool for the other LPs. Amount0/Amount1 are now maximums.
+	amt0, amt1 = matchPoolRatio(poolId, amt0, amt1)
+	amount0, amount1 := amt0.String(), amt1.String()
+
 	// Pre-fund both assets into the pool.
 	// Asset0/Asset1 match pool ordering, so Amount0 funds pool.asset0 and Amount1 funds pool.asset1.
 	env := sdk.GetEnv()
-	err := preFundAsset(instruction.Asset0, instruction.Amount0, poolId, &env, false)
+	err := preFundAsset(instruction.Asset0, amount0, poolId, &env, false)
 	if err != nil {
 		ce.CustomAbort(ce.Prepend(err, "error pre-funding asset0 to dex"))
 	}
-	err = preFundAsset(instruction.Asset1, instruction.Amount1, poolId, &env, false)
+	err = preFundAsset(instruction.Asset1, amount1, poolId, &env, false)
 	if err != nil {
 		ce.CustomAbort(ce.Prepend(err, "error pre-funding asset1 to dex"))
 	}
 
 	addLiqParams := types.AddLiquidityParams{
-		Amount0:       instruction.Amount0,
-		Amount1:       instruction.Amount1,
+		Amount0:       amount0,
+		Amount1:       amount1,
 		Recipient:     instruction.Recipient,
 		MinLpOut:      instruction.MinLpOut,
 		PreDeposited0: true,
