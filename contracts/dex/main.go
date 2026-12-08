@@ -130,7 +130,7 @@ func Init(payload *string) *string {
 		setStr(types.KeyDecimals0, strconv.FormatUint(*params.Decimals0, 10))
 		setStr(types.KeyDecimals1, strconv.FormatUint(*params.Decimals1, 10))
 	}
-	setStr(types.KeyMigrateVer, "4")
+	setStr(types.KeyMigrateVer, "5")
 
 	sdk.Log(logPoolInit(params.Asset0, params.Asset1, params.FeeBps))
 
@@ -1009,6 +1009,13 @@ func Migrate(payload *string) *string {
 		}
 		setStr(types.KeyMigrateVer, "4")
 		version = "4"
+	}
+
+	// --- v5: reserves no larger than what the pool holds (DAO-POOL-BOOKS-DEFICIT-1) ---
+	if version < "5" {
+		reconcileReservesToHoldings()
+		setStr(types.KeyMigrateVer, "5")
+		version = "5"
 	}
 
 	// --- future migrations go here ---
