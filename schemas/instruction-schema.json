@@ -11,7 +11,7 @@
     "slippage_bps": {"type": "integer", "minimum": 0, "maximum": 10000},
     "min_amount_out": {"type": "integer", "minimum": 0},
     "beneficiary": {"type": "string"},
-    "ref_bps": {"type": "integer", "minimum": 0, "maximum": 10000},
+    "ref_bps": {"type": "integer", "minimum": 0, "maximum": 1000},
     "return_address": {
       "type": "object",
       "properties": {
