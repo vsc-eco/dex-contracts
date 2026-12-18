@@ -334,10 +334,11 @@ func validateInstruction(instruction *types.DexInstruction, routerId string) {
 
 // swapCtx is who a swap is for and where its input is.
 type swapCtx struct {
-	user        string // the trader: the pools' From
-	refundTo    string // who gets a payout that fails after the swap (an EVM withdrawal) back
-	drawn       bool   // the input is already on the router (swap_drawn)
-	returnAsset string // drawn: the Hive asset a payout that reverts later is swapped back to
+	user        string       // the trader: the pools' From
+	refundTo    string       // who gets a payout that fails after the swap (an EVM withdrawal) back
+	drawn       bool         // the input is already on the router (swap_drawn)
+	returnAsset string       // drawn: the Hive asset a payout that reverts later is swapped back to
+	fee         affiliateFee // the interface's fee, taken once at the swap's HBD point (affiliate.go)
 }
 
 // returnsToHive reports whether return_address asks for a failed swap's input
@@ -444,6 +445,15 @@ type returnFloor struct {
 	// legs is how many legs the value travels to get back to the sender: the
 	// forward hops it already made, plus the same hops in reverse.
 	legs int
+	// feeBps is the interface fee the swap paid (AFFILIATE-HBD-1). It does not
+	// come back with a held payout, so the floor allows for it too.
+	feeBps uint64
+}
+
+// withFee records the interface fee the swap paid.
+func (f returnFloor) withFee(bps uint64) returnFloor {
+	f.feeBps = bps
+	return f
 }
 
 // newReturnFloor measures the slip a swap leg just paid, as the leg's input
@@ -506,8 +516,13 @@ func returnMin(in, net, amount *big.Int, floor returnFloor) *big.Int {
 	return min
 }
 
-// keepNumDen multiplies num/den by (1 - slip) once per leg.
+// keepNumDen multiplies num/den by (1 - fee) for the interface fee, and by
+// (1 - slip) once per leg.
 func (f returnFloor) keepNumDen(num, den *big.Int) {
+	if f.feeBps > 0 && f.feeBps < 10_000 {
+		num.Mul(num, new(big.Int).SetUint64(10_000-f.feeBps))
+		den.Mul(den, big.NewInt(10_000))
+	}
 	if f.slipNum == nil || f.slipDen == nil || f.slipNum.Sign() <= 0 ||
 		f.slipDen.Sign() <= 0 || f.slipNum.Cmp(f.slipDen) >= 0 {
 		return
@@ -542,6 +557,8 @@ func executeSwap(instruction types.DexInstruction, ctx swapCtx) *string {
 		)
 		return nil
 	}
+
+	ctx.fee = swapAffiliate(instruction, sdk.GetEnv().ContractId)
 
 	// Try direct pool first
 	directPoolId := findPool(instruction.AssetIn, instruction.AssetOut)
@@ -581,9 +598,23 @@ func executeDirectSwap(dexContractId string, instruction types.DexInstruction, c
 	contractAccId := "contract:" + env.ContractId
 
 	// Pre-fund input asset into the pool (mapped via transferFrom, native via HiveDraw+HiveTransfer).
-	err := preFundAsset(instruction.AssetIn, instruction.AmountIn, dexContractId, &env, ctx.drawn)
-	if err != nil {
-		ce.CustomAbort(ce.Prepend(err, "error pre-funding asset to dex"))
+	// An HBD input pays the fee before the pool; otherwise the pool takes it
+	// from its output (AFFILIATE-HBD-1).
+	poolIn := instruction.AmountIn
+	var beneficiary *string
+	var refBps *uint64
+	if ctx.fee.on() && instruction.AssetIn == sdk.AssetHbd.String() {
+		rest, err := preFundHbdLessFee(instruction.AmountIn, dexContractId, ctx.drawn, ctx.fee)
+		if err != nil {
+			ce.CustomAbort(ce.Prepend(err, "error pre-funding asset to dex"))
+		}
+		poolIn = rest.String()
+	} else {
+		err := preFundAsset(instruction.AssetIn, instruction.AmountIn, dexContractId, &env, ctx.drawn)
+		if err != nil {
+			ce.CustomAbort(ce.Prepend(err, "error pre-funding asset to dex"))
+		}
+		beneficiary, refBps = ctx.fee.poolFee()
 	}
 
 	// When settling on an external chain, output goes to the router first
@@ -595,13 +626,13 @@ func executeDirectSwap(dexContractId string, instruction types.DexInstruction, c
 
 	swapParams := types.SwapParams{
 		AssetIn:      instruction.AssetIn,
-		AmountIn:     instruction.AmountIn,
+		AmountIn:     poolIn,
 		AssetOut:     instruction.AssetOut,
 		MinAmountOut: instruction.MinAmountOut,
 		To:           swapRecipient,
 		From:         userAddr,
-		Beneficiary:  instruction.Beneficiary,
-		RefBps:       instruction.RefBps,
+		Beneficiary:  beneficiary,
+		RefBps:       refBps,
 		PreDeposited: true,
 	}
 
@@ -631,7 +662,7 @@ func executeDirectSwap(dexContractId string, instruction types.DexInstruction, c
 		}
 		// nil when it does not parse; newReturnFloor then allows nothing, which
 		// is the pre-2026-11-23 floor.
-		legIn, _ := new(big.Int).SetString(instruction.AmountIn, 10)
+		legIn, _ := new(big.Int).SetString(poolIn, 10)
 		settleToChain(
 			instruction.AssetOut,
 			amountOut,
@@ -643,7 +674,7 @@ func executeDirectSwap(dexContractId string, instruction types.DexInstruction, c
 			instruction.AmountIn,
 			instruction.PayoutGasLimit,
 			// One pool, so the value travels two legs to come back: out and back.
-			newReturnFloor(swapResult.PoolState, instruction.AssetIn, legIn, 2),
+			newReturnFloor(swapResult.PoolState, instruction.AssetIn, legIn, 2).withFee(ctx.fee.bps),
 		)
 	}
 
@@ -718,8 +749,13 @@ func executeTwoHopSwap(instruction types.DexInstruction, ctx swapCtx) *string {
 	}
 
 	// --- Second hop: HBD → AssetOut ---
-	// Router received intermediate HBD from first pool. Transfer it to pool2.
-	sdk.HiveTransfer(sdk.Address("contract:"+pool2Id), res1AmountOut, sdk.AssetHbd)
+	// Router received intermediate HBD from first pool. The fee comes off it
+	// here, the swap's one HBD point (AFFILIATE-HBD-1); the rest goes to pool2.
+	hop2In := res1AmountOut
+	if ctx.fee.on() {
+		hop2In = ctx.fee.payHbd(res1AmountOut)
+	}
+	sdk.HiveTransfer(sdk.Address("contract:"+pool2Id), hop2In, sdk.AssetHbd)
 
 	// When settling on an external chain, output goes to the router first
 	// so it can bridge the tokens out.
@@ -730,13 +766,11 @@ func executeTwoHopSwap(instruction types.DexInstruction, ctx swapCtx) *string {
 
 	secondSwapParams := types.SwapParams{
 		AssetIn:      sdk.AssetHbd.String(),
-		AmountIn:     res1AmountOut.String(),
+		AmountIn:     hop2In.String(),
 		AssetOut:     instruction.AssetOut,
 		From:         contractAccId,
 		To:           secondHopRecipient,
 		MinAmountOut: instruction.MinAmountOut,
-		Beneficiary:  instruction.Beneficiary,
-		RefBps:       instruction.RefBps,
 		PreDeposited: true,
 	}
 
@@ -775,7 +809,7 @@ func executeTwoHopSwap(instruction types.DexInstruction, ctx swapCtx) *string {
 			// than the second still gets a floor that is too high, which is an
 			// improvement on one that ignores the round trip altogether but not
 			// a complete fix for the two-hop case.
-			newReturnFloor(swapResult2.PoolState, sdk.AssetHbd.String(), res1AmountOut, 4),
+			newReturnFloor(swapResult2.PoolState, sdk.AssetHbd.String(), hop2In, 4).withFee(ctx.fee.bps),
 		)
 	}
 

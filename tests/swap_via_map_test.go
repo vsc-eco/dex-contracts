@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/hex"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -641,10 +642,10 @@ func TestHiveMainnetToBtcMainnet(t *testing.T) {
 // hive:altera.app showed a zero balance despite the UI attaching ref_bps=25
 // to every outbound BTC swap.
 //
-// The test performs HIVE → HBD → BTC with ref_bps set and asserts the
-// beneficiary ends up with a BTC mapping-contract balance of
-// amountOutGross * RefBps / 10000 (the router fees on the AssetOut, so the
-// fee must land in BTC, not HBD).
+// The test performs HIVE → HBD → BTC with ref_bps set. Since AFFILIATE-HBD-1
+// (owner 12-18) the router takes the fee itself, once, from the HBD between
+// the hops (Chainflip's broker fee in USDC), so the beneficiary is paid
+// hop1Out * RefBps / 10000 in HBD and nothing in BTC.
 func TestTwoHopSwapForwardsReferralFee(t *testing.T) {
 	requireWasm(t, "btc-mapping", dexcontracts.BTCMappingWasm)
 
@@ -762,35 +763,28 @@ func TestTwoHopSwapForwardsReferralFee(t *testing.T) {
 	assert.True(t, r.Success,
 		"two-hop swap with referral should succeed: "+r.Err+": "+r.ErrMsg)
 
-	// Router returns the user-facing amount_out, which is AFTER the
-	// referral deduction. The fee landed in the beneficiary's BTC balance.
-	var swapResult types.SwapResult
-	if err := tinyjson.Unmarshal([]byte(r.Ret), &swapResult); err != nil {
-		t.Fatalf("decode swap result: %v", err)
+	// The fee is 25 bps of the HBD the first hop produced, paid in HBD.
+	var hop1Out int64
+	for _, l := range r.Logs[hivehbdDexId].Logs {
+		if !strings.HasPrefix(l, "swap|") {
+			continue
+		}
+		for _, f := range strings.Split(l, "|") {
+			if v, ok := strings.CutPrefix(f, "ao="); ok {
+				hop1Out, _ = strconv.ParseInt(v, 10, 64)
+			}
+		}
 	}
-	userOut, err := strconv.ParseUint(swapResult.AmountOut, 10, 64)
-	if err != nil {
-		t.Fatalf("parse amountOut %q: %v", swapResult.AmountOut, err)
+	if hop1Out <= 0 {
+		t.Fatalf("no first-hop swap log: %v", r.Logs[hivehbdDexId].Logs)
 	}
-
-	// refOut / (userOut + refOut) == refBps / 10000
-	// so refOut = userOut * refBps / (10000 - refBps).
-	expectedRef := userOut * refBps / (10000 - refBps)
-
-	balBytes := ct.StateGet(btcMappingId, constants.BalancePrefix+beneficiary)
-	if len(balBytes) == 0 {
-		t.Fatalf("beneficiary %s has no BTC mapping balance — referral fee was not forwarded", beneficiary)
+	expectedRef := hop1Out * int64(refBps) / 10000
+	gotRef := ct.GetBalance(beneficiary, "hbd")
+	t.Logf("first hop %d HBD, referrer HBD balance=%d, expected %d", hop1Out, gotRef, expectedRef)
+	if gotRef != expectedRef || gotRef == 0 {
+		t.Errorf("referrer HBD balance=%d, expected %d", gotRef, expectedRef)
 	}
-	var buf [8]byte
-	copy(buf[8-len(balBytes):], balBytes)
-	gotRef := uint64(0)
-	for _, b := range buf {
-		gotRef = (gotRef << 8) | uint64(b)
-	}
-	t.Logf("user amount_out=%d, referrer balance=%d, expected≈%d", userOut, gotRef, expectedRef)
-
-	// Allow ±1 sat for integer-division rounding in the pool's refOut math.
-	if gotRef+1 < expectedRef || gotRef > expectedRef+1 {
-		t.Errorf("referrer BTC balance=%d, expected %d (±1)", gotRef, expectedRef)
+	if b := ct.StateGet(btcMappingId, constants.BalancePrefix+beneficiary); len(b) != 0 {
+		t.Errorf("referrer was also paid in BTC (%x): the fee was taken twice", b)
 	}
 }

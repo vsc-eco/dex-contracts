@@ -214,3 +214,30 @@ func TestReturnFloor_IsNeverZero(t *testing.T) {
 		t.Fatalf("floor %s must never be 0", m)
 	}
 }
+
+// TestReturnFloor_AllowsTheInterfaceFee (AFFILIATE-HBD-1): a swap that paid the
+// interface fee does not get it back with a held payout, so the floor allows
+// for it as for the pool's own cost: one factor of (1 - fee), whatever the
+// legs. Worked out by hand for the constants above.
+func TestReturnFloor_AllowsTheInterfaceFee(t *testing.T) {
+	pool := rfPool(rfHbdReserve)
+	cases := []struct {
+		name  string
+		floor returnFloor
+		want  int64
+	}{
+		{"no fee: unchanged", newReturnFloor(pool, "hbd", big.NewInt(rfAmountIn), 2).withFee(0), 1745},
+		{"25 bps, one pool", newReturnFloor(pool, "hbd", big.NewInt(rfAmountIn), 2).withFee(25), 1741},
+		{"25 bps, two pools", newReturnFloor(pool, "hbd", big.NewInt(rfAmountIn), 4).withFee(25), 1604},
+		{"the 1,000 bps cap", newReturnFloor(pool, "hbd", big.NewInt(rfAmountIn), 2).withFee(1000), 1571},
+		// The fee is allowed for even when the pool state is not readable.
+		{"25 bps, unknown pool", newReturnFloor(pool, "btc", big.NewInt(rfAmountIn), 2).withFee(25), 1889},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := rfMin(t, tc.floor); got != tc.want {
+				t.Fatalf("floor %d, want %d", got, tc.want)
+			}
+		})
+	}
+}
