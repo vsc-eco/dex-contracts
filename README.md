@@ -273,7 +273,7 @@ VSC DEX Mapping uses a standardized JSON schema for all DEX operations. This ens
 - **`recipient`** *(required)*: Account address to receive output assets
 - **`min_amount_out`**: Minimum acceptable output amount (slippage protection)
 - **`beneficiary`**: Referral beneficiary account
-- **`ref_bps`**: Referral fee in basis points
+- **`ref_bps`**: Referral fee in basis points, at most 1000. The router takes it once per swap where the swap passes HBD (paid in HBD); see docs/router-instruction-schema.md
 - **`return_address`**: Cross-chain return address for failed two-hop swaps (object with `chain` and `address`)
 - **`destination_chain`**: External chain for settlement (e.g., `"HIVE"`, `"BTC"`). Omit to settle on Magi.
 - **`metadata`**: Additional string key-value pairs

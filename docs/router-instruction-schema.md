@@ -145,7 +145,7 @@ Exchanges an input asset for an output asset. The router finds the appropriate p
         "recipient": { "type": "string" },
         "min_amount_out": { "type": ["string", "null"] },
         "beneficiary": { "type": ["string", "null"] },
-        "ref_bps": { "type": ["integer", "null"] },
+        "ref_bps": { "type": ["integer", "null"], "minimum": 0, "maximum": 1000 },
         "return_address": {
           "type": ["object", "null"],
           "properties": {
@@ -180,7 +180,7 @@ Exchanges an input asset for an output asset. The router finds the appropriate p
 
 - **`min_amount_out`** (string | null): Minimum acceptable output amount in the smallest unit of `asset_out`. Acts as slippage protection — the swap reverts if the output would be less. Omit for no minimum.
 - **`beneficiary`** (string | null): Account to receive the referral fee portion. Required if `ref_bps` is set.
-- **`ref_bps`** (integer | null): Referral fee in basis points deducted from the output amount. Omit if no referral fee applies.
+- **`ref_bps`** (integer | null): Referral (interface) fee in basis points, at most 1000 (10%; over it the swap aborts). The router takes it once per swap, where the swap passes HBD: off an HBD input before the pool, off the HBD between the two hops of a two-hop swap, or by the pool off an HBD output. A pool pair without HBD takes it off the output. Refunds and failed swaps pay none. `min_amount_out` is checked after the fee. Omit if no referral fee applies.
 - **`return_address`** (object | null): Where to return funds if a two-hop swap fails at the second hop.
   - **`chain`** (string): Chain for the return address (e.g., `"BTC"`, `"ETH"`).
   - **`address`** (string): Address on the specified chain.
