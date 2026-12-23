@@ -149,7 +149,7 @@ func TestAuditC04_RemoveLiquidity_OwnerSucceeds(t *testing.T) {
 }
 
 func TestAuditC04_RemoveLiquidity_RouterSucceeds(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 
@@ -271,7 +271,7 @@ func TestAuditH03_ClaimFees_NativePool(t *testing.T) {
 
 func TestAuditH03_ClaimFees_MappedPool(t *testing.T) {
 	requireWasm(t, "btc-mapping", dexcontracts.BTCMappingWasm)
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 
@@ -449,7 +449,7 @@ func TestAuditM01_SlippageAfterReferral_Pass(t *testing.T) {
 // ============================================================================
 
 func TestAuditM02_DuplicatePoolRejected(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	owner := "hive:milo-hpr"
@@ -499,7 +499,7 @@ func TestAuditM02_DuplicatePoolRejected(t *testing.T) {
 // ============================================================================
 
 func TestAuditM03_AddLiquidity_NegativeAmount0(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	owner := "hive:milo-hpr"
@@ -556,7 +556,7 @@ func TestAuditM03_AddLiquidity_NegativeAmount0(t *testing.T) {
 }
 
 func TestAuditM03_AddLiquidity_NegativeAmount1(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	owner := "hive:milo-hpr"
@@ -618,7 +618,7 @@ func TestAuditM03_AddLiquidity_NegativeAmount1(t *testing.T) {
 // ============================================================================
 
 func TestAuditM04_RouterExecute_NonNumericAmount(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 
@@ -694,7 +694,7 @@ func TestAuditM04_RouterExecute_NonNumericAmount(t *testing.T) {
 // ============================================================================
 
 func TestAuditL03_EmptyMappingContract_Rejected(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 
@@ -795,7 +795,7 @@ func TestAuditL04_NonOwnerSenderRejected(t *testing.T) {
 
 func TestAuditH01_MappedAsset_AttackerCannotUseVictimAddress(t *testing.T) {
 	requireWasm(t, "btc-mapping", dexcontracts.BTCMappingWasm)
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 
@@ -974,7 +974,7 @@ func TestAuditC04_SecondProvider_CannotStealFirstProviderLP(t *testing.T) {
 // ============================================================================
 
 func TestAuditInit_Pool_NonOwnerRejected(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 
@@ -1070,7 +1070,7 @@ func TestAuditInit_Pool_ReinitRejected_ReservesPreserved(t *testing.T) {
 // ============================================================================
 
 func TestAuditInit_Router_NonOwnerRejected(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 
@@ -1088,7 +1088,7 @@ func TestAuditInit_Router_NonOwnerRejected(t *testing.T) {
 }
 
 func TestAuditInit_Router_ReinitRejected(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 

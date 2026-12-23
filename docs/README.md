@@ -17,6 +17,9 @@ Schema for individual DEX pool operations (init, swap, add_liquidity, remove_liq
 ### [Asset and Chain Registration](./asset-chain-registration.md)
 How assets and chains are registered dynamically, following the utxo-mapping contract pattern. **Future-proof design** - no hardcoded chains.
 
+### [Self-listing](./self-listing.md)
+How a token's owner lists the token and its HBD pool without a node release or an entry by the router's owner.
+
 ### [V3 System Summary](./V3-SYSTEM-SUMMARY.md)
 Complete summary of the V3 contracts-only system (one router contract, many DEX pool contracts) with all features and implementation status.
 

@@ -194,6 +194,17 @@ func HiveWithdraw(to Address, amount *big.Int, asset Asset) {
 	hiveWithdraw(&toaddr, &amt, &as)
 }
 
+// ContractInfo returns the node's record of a contract as JSON: its owner, the
+// build it runs, every build it ever had or has queued, and whether it may charge
+// the pendulum swap fee. "" when there is no such contract. Consensus 0.21.0: a
+// module that uses it does not start on a node below that version.
+func ContractInfo(contractId string) string {
+	if v := contractInfo(&contractId); v != nil {
+		return *v
+	}
+	return ""
+}
+
 // Get a value by key from the contract state of another contract
 func ContractStateGet(contractId string, key string) *string {
 	return contractRead(&contractId, &key)

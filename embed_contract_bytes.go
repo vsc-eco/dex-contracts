@@ -19,6 +19,10 @@ var (
 	DASHMappingWasm []byte
 	DOGEMappingWasm []byte
 	BCHMappingWasm  []byte
+	// magi_token-contract builds, for the self-listing tests: the build without
+	// pause (-tags nopause) and the default one.
+	TokenNoPauseWasm []byte
+	TokenWasm        []byte
 )
 
 func init() {
@@ -29,6 +33,8 @@ func init() {
 	DASHMappingWasm, _ = loadWasmFile("dash-mapping.wasm")
 	DOGEMappingWasm, _ = loadWasmFile("doge-mapping.wasm")
 	BCHMappingWasm, _ = loadWasmFile("bch-mapping.wasm")
+	TokenNoPauseWasm, _ = loadWasmFile("magi-token-nopause.wasm")
+	TokenWasm, _ = loadWasmFile("magi-token.wasm")
 }
 
 // loadWasmFile reads a WASM file from the embedded artifacts directory

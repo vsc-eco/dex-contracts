@@ -33,7 +33,7 @@ const (
 // btcMapped makes asset0 BTC through the BTC mapping contract.
 func lpsSetup(t *testing.T, asset0, asset1 string, btcMapped bool) (*test_utils.ContractTest, *RouterInfo) {
 	t.Helper()
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 
