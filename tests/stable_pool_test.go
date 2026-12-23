@@ -47,7 +47,7 @@ func listStable(ct *test_utils.ContractTest, amp int64) {
 func setupStableHbdHivePool(t *testing.T, liq uint64) (test_utils.ContractTest, *DexInfo) {
 	t.Helper()
 	requireWasm(t, "dex", dexcontracts.DexWasm)
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	listStable(&ct, 100)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	ct.RegisterContract(stablePoolId, stableOwner, dexcontracts.DexWasm)
@@ -91,7 +91,7 @@ func TestStablePool_InitValidation(t *testing.T) {
 		{Curve: "stable", Amp: 100, Decimals0: u64(19), Decimals1: u64(3)},
 	}
 	for i, p := range bad {
-		ct := test_utils.NewContractTest()
+		ct := newContractTest()
 		ct.RegisterContract(stablePoolId, stableOwner, dexcontracts.DexWasm)
 		ct.RegisterContract(stableRouter, stableOwner, dexcontracts.DexRouterV2Wasm)
 		dex := &DexInfo{ct: &ct, id: stablePoolId}
@@ -102,7 +102,7 @@ func TestStablePool_InitValidation(t *testing.T) {
 	}
 
 	// The pair is stored alphabetically; the decimals follow their asset.
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	ct.RegisterContract(stablePoolId, stableOwner, dexcontracts.DexWasm)
 	ct.RegisterContract(stableRouter, stableOwner, dexcontracts.DexRouterV2Wasm)

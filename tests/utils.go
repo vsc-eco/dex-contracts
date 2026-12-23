@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 	"vsc-node/lib/test_utils"
+	"vsc-node/modules/common/consensusversion"
 	contract_session "vsc-node/modules/contract/session"
 	"vsc-node/modules/db/vsc/contracts"
 	ledger_db "vsc-node/modules/db/vsc/ledger"
@@ -52,6 +53,14 @@ func whitelistPendulum(ct *test_utils.ContractTest, extraPools ...string) {
 		T:    1_000_000,
 		SBps: 5000, // s = V/E = 0.5
 	}, append(append([]string{}, knownDexPoolIDs...), extraPools...))
+}
+
+// newContractTest is a node at consensus 0.21.0, which the router needs: it imports
+// contracts.info, and a module with an import the node does not have does not start.
+func newContractTest() test_utils.ContractTest {
+	ct := test_utils.NewContractTest()
+	ct.Version = consensusversion.V0_21_0
+	return ct
 }
 
 // requireWasm skips the test if the wasm binary is nil (file not found at build time).

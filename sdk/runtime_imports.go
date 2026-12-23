@@ -58,6 +58,9 @@ func hiveWithdraw(arg1 *string, arg2 *string, arg3 *string) *string
 //go:wasmimport sdk contracts.read
 func contractRead(contractId *string, key *string) *string
 
+//go:wasmimport sdk contracts.info
+func contractInfo(contractId *string) *string
+
 //go:wasmimport sdk contracts.call
 func contractCall(contractId *string, method *string, payload *string, options *string) *string
 

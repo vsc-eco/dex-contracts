@@ -35,7 +35,7 @@ func setupHiveReturn(t *testing.T) (*test_utils.ContractTest, *RouterInfo) {
 	t.Helper()
 	requireWasm(t, "dex-router-v2", dexcontracts.DexRouterV2Wasm)
 	requireWasm(t, "dex", dexcontracts.DexWasm)
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	ct.RegisterContract(hrDex, hrOwner, dexcontracts.DexWasm)

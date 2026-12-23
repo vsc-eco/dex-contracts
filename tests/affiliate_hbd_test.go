@@ -40,7 +40,7 @@ func setupAffiliate(t *testing.T) (*test_utils.ContractTest, *RouterInfo) {
 	requireWasm(t, "btc-mapping", dexcontracts.BTCMappingWasm)
 	requireWasm(t, "dex-router-v2", dexcontracts.DexRouterV2Wasm)
 	requireWasm(t, "dex", dexcontracts.DexWasm)
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	ct.RegisterContract(afBtcMap, afOwner, dexcontracts.BTCMappingWasm)

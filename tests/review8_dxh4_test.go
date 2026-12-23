@@ -24,7 +24,7 @@ import (
 
 func setupRouterNativePool(t *testing.T) (*test_utils.ContractTest, *RouterInfo) {
 	t.Helper()
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 

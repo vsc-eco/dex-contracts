@@ -4,7 +4,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"vsc-node/lib/test_utils"
 	"vsc-node/modules/db/vsc/contracts"
 	ledger_db "vsc-node/modules/db/vsc/ledger"
 	state_engine "vsc-node/modules/state-processing"
@@ -81,7 +80,7 @@ func TestDXL07_SwapToRouterSelfRejected(t *testing.T) {
 	hivehbdDexId := "vsc1Bjn53csDr6wUoYsjXiN9Nhadu458Tw9wvR"
 	routerId := "vsc1Bpc3SgDqCRQxzeDrvV7T4XKV6BZuHmME5F"
 
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 
@@ -151,7 +150,7 @@ func TestDXL07_SwapToNormalRecipientStillSucceeds(t *testing.T) {
 	hivehbdDexId := "vsc1Bjn53csDr6wUoYsjXiN9Nhadu458Tw9wvR"
 	routerId := "vsc1Bpc3SgDqCRQxzeDrvV7T4XKV6BZuHmME5F"
 
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 
@@ -318,7 +317,7 @@ func TestDL29_RegisterTokenRejectsDelimiterInName(t *testing.T) {
 	const owner = "hive:milo-hpr"
 	routerId := "vsc1Bpc3SgDqCRQxzeDrvV7T4XKV6BZuHmME5F"
 
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	ct.RegisterContract(routerId, owner, dexcontracts.DexRouterV2Wasm)
@@ -350,7 +349,7 @@ func TestDL29_RegisterTokenAcceptsValidName(t *testing.T) {
 	const owner = "hive:milo-hpr"
 	routerId := "vsc1Bpc3SgDqCRQxzeDrvV7T4XKV6BZuHmME5F"
 
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	ct.RegisterContract(routerId, owner, dexcontracts.DexRouterV2Wasm)
@@ -385,7 +384,7 @@ func TestDXL55_RegisterTokenRejectsNonUTF8Name(t *testing.T) {
 	const owner = "hive:milo-hpr"
 	routerId := "vsc1Bpc3SgDqCRQxzeDrvV7T4XKV6BZuHmME5F"
 
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	ct.RegisterContract(routerId, owner, dexcontracts.DexRouterV2Wasm)

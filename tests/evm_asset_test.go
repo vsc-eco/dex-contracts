@@ -94,7 +94,7 @@ func setupUsdcHbdPoolWith(t *testing.T, init types.InitParams, wire func(*test_u
 	t.Helper()
 	requireWasm(t, "dex", dexcontracts.DexWasm)
 	bridge := evmBridgeWasm(t)
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	wire(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	ct.RegisterContract(evmBridgeId, usdcOwner, bridge)
@@ -330,7 +330,7 @@ func TestSP0c_RouterSettlesEthToEthereum(t *testing.T) {
 	requireWasm(t, "dex", dexcontracts.DexWasm)
 	bridge := evmBridgeWasm(t)
 	const ethPool = "vsc1BquGPy8B766YpstdcL5cSF2GkWVVsVxJS3"
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct, ethPool)
 	// 0.13.0 (SP-0d): 100 ETH is 1e20 wei, past int64; before 0.13 every swap
 	// of this pool is refused "invalid argument".

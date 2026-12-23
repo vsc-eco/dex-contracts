@@ -8,7 +8,6 @@ import (
 	"testing"
 	"time"
 
-	"vsc-node/lib/test_utils"
 	"vsc-node/modules/db/vsc/contracts"
 	state_engine "vsc-node/modules/state-processing"
 
@@ -45,7 +44,7 @@ func TestSwapViaMapToHive(t *testing.T) {
 	instruction := "swap_to=" + recipient + "&swap_asset_out=hbd&destination_chain=HIVE"
 	rawTxHex, blockHeaderRaw := buildSwapMapFixture(t, instruction, swapAmount)
 
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 
@@ -278,7 +277,7 @@ func TestSwapViaMap(t *testing.T) {
 	// instruction := constants.SwapToKey + "=" + recipient + "&" + constants.SwapAssetOut + "=" + "hbd"
 	rawTxHex, blockHeaderRaw := buildSwapMapFixture(t, instruction, swapAmount)
 
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 
@@ -474,7 +473,7 @@ func TestHiveMainnetToBtcMainnet(t *testing.T) {
 
 	btcDestAddress := swapTestRegtestDestAddress(t)
 
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 
@@ -656,7 +655,7 @@ func TestTwoHopSwapForwardsReferralFee(t *testing.T) {
 	hivehbdDexId := "vsc1Bjn53csDr6wUoYsjXiN9Nhadu458Tw9wvR"
 	routerId := "vsc1Bpc3SgDqCRQxzeDrvV7T4XKV6BZuHmME5F"
 
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 

@@ -596,6 +596,7 @@ func executeDirectSwap(dexContractId string, instruction types.DexInstruction, c
 	env := sdk.GetEnv()
 	userAddr := ctx.user
 	contractAccId := "contract:" + env.ContractId
+	assertListingOpen(dexContractId, instruction.AssetIn, instruction.AssetOut)
 
 	// Pre-fund input asset into the pool (mapped via transferFrom, native via HiveDraw+HiveTransfer).
 	// An HBD input pays the fee before the pool; otherwise the pool takes it
@@ -693,6 +694,9 @@ func executeTwoHopSwap(instruction types.DexInstruction, ctx swapCtx) *string {
 	if pool2Id == "" {
 		ce.CustomAbort(ce.NewContractError(ce.ErrInitialization, "no pool found for second hop"))
 	}
+
+	assertListingOpen(pool1Id, instruction.AssetIn)
+	assertListingOpen(pool2Id, instruction.AssetOut)
 
 	var mEnv types.MaybeEnv
 	env := mEnv.UseEnv()
@@ -1122,6 +1126,10 @@ func executeDeposit(instruction types.DexInstruction) *string {
 	amt1, ok := new(big.Int).SetString(instruction.Amount1, 10)
 	if !ok || amt1.Sign() <= 0 {
 		ce.CustomAbort(ce.NewContractError(ce.ErrInput, "amount1 must be a positive number"))
+	}
+
+	if assertListingOpen(poolId, instruction.Asset0, instruction.Asset1) {
+		assertMinLpOut(instruction.MinLpOut)
 	}
 
 	// LP-SLIP-1: take only the amounts that match the pool's price. The pool

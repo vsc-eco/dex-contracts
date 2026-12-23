@@ -18,7 +18,7 @@ import (
 )
 
 func TestRegisterPoolRejectsUnregisteredTokens(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	owner := "hive:milo-hpr"
@@ -44,7 +44,7 @@ func TestRegisterPoolRejectsUnregisteredTokens(t *testing.T) {
 }
 
 func TestRegisterToken(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	owner := "hive:milo-hpr"
@@ -81,7 +81,7 @@ func TestRegisterToken(t *testing.T) {
 }
 
 func TestRegisterPool(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	owner := "hive:milo-hpr"
@@ -160,7 +160,7 @@ func TestRegisterPool(t *testing.T) {
 }
 
 func TestAddLiquidityNativePool(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	owner := "hive:milo-hpr"
@@ -198,7 +198,7 @@ func TestAddLiquidityNativePool(t *testing.T) {
 
 func TestAddLiquidityMappedPool(t *testing.T) {
 	requireWasm(t, "btc-mapping", dexcontracts.BTCMappingWasm)
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	owner := "hive:milo-hpr"
@@ -255,7 +255,7 @@ func TestAddLiquidityMappedPool(t *testing.T) {
 }
 
 func TestOneHopNative(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 
@@ -354,7 +354,7 @@ func TestOneHopNative(t *testing.T) {
 // the contract aborts before fee math runs. The 1100 HBD variant fits under
 // the cap and produces real fee logs to inspect.
 func TestSwap2000HbdInto2250Hbd36500Hive(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 
@@ -478,7 +478,7 @@ func TestSwap2000HbdInto2250Hbd36500Hive(t *testing.T) {
 
 func TestOneHopMapped(t *testing.T) {
 	requireWasm(t, "btc-mapping", dexcontracts.BTCMappingWasm)
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 
@@ -580,7 +580,7 @@ func TestOneHopMapped(t *testing.T) {
 
 func TestTwoHop(t *testing.T) {
 	requireWasm(t, "btc-mapping", dexcontracts.BTCMappingWasm)
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 
@@ -738,7 +738,7 @@ func strPtr(s string) *string { return &s }
 // adds the given liquidity amounts, and returns the ContractTest, DexInfo, and dex contract ID.
 func setupNativeHiveHbdPool(t *testing.T, liq0, liq1 uint64) (test_utils.ContractTest, *DexInfo, string) {
 	t.Helper()
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	owner := "hive:milo-hpr"
@@ -1001,7 +1001,7 @@ func TestSwapInsufficientLiquidityFails(t *testing.T) {
 }
 
 func TestAddLiquidityZeroAmountFails(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	owner := "hive:milo-hpr"
@@ -1179,7 +1179,7 @@ func TestMultiChainDexIntegration(t *testing.T) {
 		t.Run(chain.name, func(t *testing.T) {
 			requireWasm(t, chain.name, chain.wasm)
 
-			ct := test_utils.NewContractTest()
+			ct := newContractTest()
 			t.Cleanup(func() { ct.DataLayer.Stop() })
 			owner := "hive:milo-hpr"
 
@@ -1484,7 +1484,7 @@ func TestSecondLiquidityProvider(t *testing.T) {
 
 func TestRemoveLiquidityMappedPool(t *testing.T) {
 	requireWasm(t, "btc-mapping", dexcontracts.BTCMappingWasm)
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	owner := "hive:milo-hpr"
@@ -1594,7 +1594,7 @@ func TestRemoveMoreLpThanOwned(t *testing.T) {
 }
 
 func TestDuplicateTokenRegistration(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	owner := "hive:milo-hpr"
@@ -1624,7 +1624,7 @@ func TestDuplicateTokenRegistration(t *testing.T) {
 }
 
 func TestDuplicatePoolRegistration(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	owner := "hive:milo-hpr"
@@ -1672,7 +1672,7 @@ func TestDuplicatePoolRegistration(t *testing.T) {
 }
 
 func TestNonOwnerRegisterToken(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	owner := "hive:milo-hpr"
@@ -1697,7 +1697,7 @@ func TestNonOwnerRegisterToken(t *testing.T) {
 }
 
 func TestNonOwnerRegisterPool(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	owner := "hive:milo-hpr"
@@ -1739,7 +1739,7 @@ func TestNonOwnerRegisterPool(t *testing.T) {
 }
 
 func TestRouterGetSchema(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	owner := "hive:milo-hpr"
@@ -1774,7 +1774,7 @@ func TestRouterGetSchema(t *testing.T) {
 }
 
 func TestRouterGetPool(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	owner := "hive:milo-hpr"
@@ -1861,7 +1861,7 @@ func TestRouterGetPool(t *testing.T) {
 
 func TestSwapMappedToNative(t *testing.T) {
 	requireWasm(t, "btc-mapping", dexcontracts.BTCMappingWasm)
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	owner := "hive:milo-hpr"
@@ -1937,7 +1937,7 @@ func TestSwapMappedToNative(t *testing.T) {
 }
 
 func TestRouterExecuteDeposit(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	owner := "hive:milo-hpr"
@@ -2047,7 +2047,7 @@ func TestRouterExecuteDeposit(t *testing.T) {
 }
 
 func TestRouterExecuteWithdrawal(t *testing.T) {
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 	owner := "hive:milo-hpr"

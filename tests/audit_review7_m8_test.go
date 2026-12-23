@@ -16,7 +16,6 @@ import (
 	"strings"
 	"testing"
 
-	"vsc-node/lib/test_utils"
 	"vsc-node/modules/db/vsc/contracts"
 
 	dexcontracts "github.com/vsc-eco/dex-contracts"
@@ -31,7 +30,7 @@ func TestAuditReview7_M8_CorruptRegistryAborts(t *testing.T) {
 	dexId := "vsc1BquGPy8B766YpstdcL5cSF2GkWVVsVxJS3"
 	routerId := "vsc1Bpc3SgDqCRQxzeDrvV7T4XKV6BZuHmME5F"
 
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 

@@ -42,7 +42,7 @@ func TestSecurityDEX14_SameAssetSwapRejected(t *testing.T) {
 	hivehbdDexId := "vsc1Bjn53csDr6wUoYsjXiN9Nhadu458Tw9wvR"
 	routerId := "vsc1Bpc3SgDqCRQxzeDrvV7T4XKV6BZuHmME5F"
 
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 
@@ -145,7 +145,7 @@ func TestSecurityDEX06_AddLiquiditySlippageProtection(t *testing.T) {
 	dexId := "vsc1Bjn53csDr6wUoYsjXiN9Nhadu458Tw9wvR"
 	routerId := "vsc1Bpc3SgDqCRQxzeDrvV7T4XKV6BZuHmME5F"
 
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 
@@ -278,7 +278,7 @@ func TestSecurityDEX09_SettleToChainHonorsMaxFee(t *testing.T) {
 
 	btcDestAddress := swapTestRegtestDestAddress(t)
 
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 
@@ -454,7 +454,7 @@ func TestSecurityDEX06_RouterDepositSlippageProtection(t *testing.T) {
 	hivehbdDexId := "vsc1Bjn53csDr6wUoYsjXiN9Nhadu458Tw9wvR"
 	routerId := "vsc1Bpc3SgDqCRQxzeDrvV7T4XKV6BZuHmME5F"
 
-	ct := test_utils.NewContractTest()
+	ct := newContractTest()
 	whitelistPendulum(&ct)
 	t.Cleanup(func() { ct.DataLayer.Stop() })
 
