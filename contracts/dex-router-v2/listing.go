@@ -32,12 +32,14 @@ const (
 	keyTokenBuild   = "lst-build-" // lst-build-{build} -> "1": approved token build
 	keyBlockedName  = "lst-block-" // lst-block-{name} -> "1": big-coin ticker
 	keyPending      = "lst-pend-"  // lst-pend-{name}-{contract} -> "1"
+	keyDeclined     = "lst-no-"    // lst-no-{name}-{contract} -> why, until the owner asks again
 	keyListing      = "lst-tok-"   // lst-tok-{name} -> {1|0}|{token contract}|{pool}, 1 for live
 	heReservedKey   = "r|"         // HE list contract: r|{name} -> the HE issuer
 	heFinalizedKey  = "f|"         // HE list contract: f|{name} -> the live token contract
 	tokenMigrateKey = "mig"        // migration build: absent, or migrationLive once live
 	migrationLive   = "live"
 	maxListedNames  = 200       // block_names: names per call
+	maxReason       = 280       // decline_listing: characters
 	tokenBuildStart = "go:bafk" // the form contracts.info writes a build in
 	listingLive     = "1"
 	listingOff      = "0"
@@ -227,25 +229,63 @@ func ListToken(payload *string) *string {
 		abortInput("the name " + p.Name + " is on the big-coin list")
 	}
 	setStr(pendingKey(p), "1")
+	sdk.StateDeleteObject(declinedKey(p))
 	sdk.Log("lst_pend|n=" + p.Name + "|c=" + p.Contract + "|by=" + caller)
 	return nil
 }
 
-// ApproveListing is the DAO's yes to a pending token. It names the contract too,
-// so it cannot land on another token that asked for the same name.
+// ApproveListing is the DAO's yes to a pending token, or to one it declined before.
+// It names the contract too, so it cannot land on another token that asked for the
+// same name.
 //
 //go:wasmexport approve_listing
 func ApproveListing(payload *string) *string {
 	requireOwner()
 	var p ListTokenParams
 	checkJson(tinyjson.Unmarshal(payloadOf(payload), &p))
-	if getStr(pendingKey(p)) == "" {
-		abortInput("no pending listing for " + logSafe(p.Name) + " by this contract")
+	if getStr(pendingKey(p)) == "" && getStr(declinedKey(p)) == "" {
+		abortNotPending(p)
 	}
 	token, _ := checkToken(p)
 	sdk.StateDeleteObject(pendingKey(p))
+	sdk.StateDeleteObject(declinedKey(p))
 	registerListed(p, token.decimals)
 	return nil
+}
+
+// DeclineListing is the DAO's no to a pending token, with the reason its owner reads.
+// It is not for good: the owner can ask again, and the DAO can still approve.
+//
+//go:wasmexport decline_listing
+func DeclineListing(payload *string) *string {
+	requireOwner()
+	var p DeclineListingParams
+	checkJson(tinyjson.Unmarshal(payloadOf(payload), &p))
+	if !plainText(p.Reason) {
+		abortInput("the reason needs 1 to 280 plain characters, without '|'")
+	}
+	t := ListTokenParams{Name: p.Name, Contract: p.Contract}
+	if getStr(pendingKey(t)) == "" {
+		abortNotPending(t)
+	}
+	sdk.StateDeleteObject(pendingKey(t))
+	setStr(declinedKey(t), p.Reason)
+	sdk.Log("lst_no|n=" + p.Name + "|c=" + p.Contract + "|why=" + p.Reason)
+	return nil
+}
+
+func abortNotPending(p ListTokenParams) {
+	abortInput("no pending listing for " + logSafe(p.Name) + " by this contract")
+}
+
+// plainText: printable ASCII that cannot break a log line.
+func plainText(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] < ' ' || s[i] > '~' || s[i] == '|' {
+			return false
+		}
+	}
+	return len(s) > 0 && len(s) <= maxReason
 }
 
 // SuspendListing stops swaps and deposits of a self-listed token, or lets them
@@ -273,6 +313,8 @@ func assertOpen() {
 }
 
 func pendingKey(p ListTokenParams) string { return keyPending + p.Name + "-" + p.Contract }
+
+func declinedKey(p ListTokenParams) string { return keyDeclined + p.Name + "-" + p.Contract }
 
 type tokenFacts struct {
 	owner    string

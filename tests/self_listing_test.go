@@ -5,6 +5,7 @@ package tests
 // router builds. Needs a node with contracts.info (consensus 0.21.0).
 
 import (
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -128,6 +129,13 @@ func (w slWorld) approve(caller, name, id string) *test_utils.ContractTestCallRe
 	return w.call(caller, slRouter, "approve_listing", `{"name":"`+name+`","contract":"`+id+`"}`)
 }
 
+func (w slWorld) decline(caller, name, id, reason string) *test_utils.ContractTestCallResult {
+	w.t.Helper()
+	raw, err := json.Marshal(map[string]string{"name": name, "contract": id, "reason": reason})
+	require.NoError(w.t, err)
+	return w.call(caller, slRouter, "decline_listing", string(raw))
+}
+
 // pool deploys and inits an HBD pool for a token contract.
 func (w slWorld) pool(id, name, token string) {
 	w.t.Helper()
@@ -198,6 +206,54 @@ func slLive(t *testing.T) slWorld {
 
 func slBalance(w slWorld, account string) string {
 	return w.ok(w.call(slBob, slToken, "balanceOf", `{"account":"`+account+`"}`)).Ret
+}
+
+// A no is written down for the owner, takes nothing from them, and is not the end.
+func TestSelfListing_DeclinedWithAReason(t *testing.T) {
+	w := slSetup(t)
+	w.token(slToken, "NEWCOIN", dexcontracts.TokenNoPauseWasm)
+	no, pend := "lst-no-newcoin-"+slToken, "lst-pend-newcoin-"+slToken
+	const why = "Too close to the name of a project (see newcoin.io = 2019)."
+
+	w.refused(w.decline(slDao, "newcoin", slToken, why), "no pending listing")
+	w.ok(w.list(slIssuer, "newcoin", slToken))
+	w.refused(w.decline(slIssuer, "newcoin", slToken, why), "contract owner")
+	w.refused(w.decline(slDao, "newcoin", slOther, why), "no pending listing")
+	for _, bad := range []string{"", "a|b", "line\nbreak", "\u00e9", strings.Repeat("x", 281)} {
+		w.refused(w.decline(slDao, "newcoin", slToken, bad), "the reason needs")
+	}
+	require.Equal(t, "1", w.ct.StateGet(slRouter, pend))
+
+	r := w.ok(w.decline(slDao, "newcoin", slToken, why))
+	t.Logf("VERDICT decline_listing: %d RC, log %v", r.RcUsed, r.Logs)
+	require.Contains(t, fmt.Sprint(r.Logs), "lst_no|n=newcoin|c="+slToken+"|why="+why)
+	require.Equal(t, why, w.ct.StateGet(slRouter, no))
+	require.Empty(t, w.ct.StateGet(slRouter, pend))
+	require.Empty(t, w.ct.StateGet(slRouter, "asset-newcoin"))
+	w.refused(w.decline(slDao, "newcoin", slToken, why), "no pending listing")
+	w.refused(w.listPool(slIssuer, "newcoin", slPool), "not a self-listed token")
+	w.ok(w.call(slIssuer, slToken, "transfer", `{"to":"`+slBob+`","amount":"5"}`))
+
+	// Asking again clears it.
+	w.ok(w.list(slIssuer, "newcoin", slToken))
+	require.Empty(t, w.ct.StateGet(slRouter, no))
+	require.Equal(t, "1", w.ct.StateGet(slRouter, pend))
+
+	// And the DAO can change its mind without the owner.
+	w.ok(w.decline(slDao, "newcoin", slToken, "x"))
+	w.ok(w.approve(slDao, "newcoin", slToken))
+	require.Empty(t, w.ct.StateGet(slRouter, no))
+	require.Contains(t, w.ct.StateGet(slRouter, "asset-newcoin"), slToken)
+	w.refused(w.decline(slDao, "newcoin", slToken, "x"), "no pending listing")
+	w.refused(w.approve(slDao, "newcoin", slToken), "no pending listing")
+
+	// A declined token does not come in through another one's yes, or past the checks.
+	w.token(slOther, "OTHER", dexcontracts.TokenNoPauseWasm)
+	w.ok(w.list(slIssuer, "other", slOther))
+	w.ok(w.decline(slDao, "other", slOther, "x"))
+	w.queue(slOther, dexcontracts.TokenWasm)
+	w.refused(w.approve(slDao, "other", slOther), "not approved")
+	require.Equal(t, "x", w.ct.StateGet(slRouter, "lst-no-other-"+slOther))
 }
 
 func TestSelfListing_WholePathOfABrandNewToken(t *testing.T) {
@@ -556,6 +612,7 @@ func TestSelfListing_OnlyTheDaoSetsTheRules(t *testing.T) {
 		"set_he_list":       `{"contract":"` + slToken + `"}`,
 		"set_listing_open":  `{"open":false}`,
 		"approve_listing":   `{"name":"newcoin","contract":"` + slToken + `"}`,
+		"decline_listing":   `{"name":"newcoin","contract":"` + slToken + `","reason":"no"}`,
 		"suspend_listing":   `{"name":"newcoin","suspended":true}`,
 	}
 	for action, payload := range calls {
