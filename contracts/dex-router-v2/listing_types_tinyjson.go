@@ -65,9 +65,23 @@ func tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL
 	out.RawByte('}')
 }
 
+// MarshalJSON supports json.Marshaler interface
+func (v SuspendListingParams) MarshalJSON() ([]byte, error) {
+	w := jwriter.Writer{}
+	tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL(&w, v)
+	return w.Buffer.BuildBytes(), w.Error
+}
+
 // MarshalTinyJSON supports tinyjson.Marshaler interface
 func (v SuspendListingParams) MarshalTinyJSON(w *jwriter.Writer) {
 	tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL(w, v)
+}
+
+// UnmarshalJSON supports json.Unmarshaler interface
+func (v *SuspendListingParams) UnmarshalJSON(data []byte) error {
+	r := jlexer.Lexer{Data: data}
+	tinyjsonF9969694DecodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL(&r, v)
+	return r.Error()
 }
 
 // UnmarshalTinyJSON supports tinyjson.Unmarshaler interface
@@ -124,9 +138,23 @@ func tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL
 	out.RawByte('}')
 }
 
+// MarshalJSON supports json.Marshaler interface
+func (v SetTokenBuildParams) MarshalJSON() ([]byte, error) {
+	w := jwriter.Writer{}
+	tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL1(&w, v)
+	return w.Buffer.BuildBytes(), w.Error
+}
+
 // MarshalTinyJSON supports tinyjson.Marshaler interface
 func (v SetTokenBuildParams) MarshalTinyJSON(w *jwriter.Writer) {
 	tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL1(w, v)
+}
+
+// UnmarshalJSON supports json.Unmarshaler interface
+func (v *SetTokenBuildParams) UnmarshalJSON(data []byte) error {
+	r := jlexer.Lexer{Data: data}
+	tinyjsonF9969694DecodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL1(&r, v)
+	return r.Error()
 }
 
 // UnmarshalTinyJSON supports tinyjson.Unmarshaler interface
@@ -176,9 +204,23 @@ func tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL
 	out.RawByte('}')
 }
 
+// MarshalJSON supports json.Marshaler interface
+func (v SetListingOpenParams) MarshalJSON() ([]byte, error) {
+	w := jwriter.Writer{}
+	tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL2(&w, v)
+	return w.Buffer.BuildBytes(), w.Error
+}
+
 // MarshalTinyJSON supports tinyjson.Marshaler interface
 func (v SetListingOpenParams) MarshalTinyJSON(w *jwriter.Writer) {
 	tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL2(w, v)
+}
+
+// UnmarshalJSON supports json.Unmarshaler interface
+func (v *SetListingOpenParams) UnmarshalJSON(data []byte) error {
+	r := jlexer.Lexer{Data: data}
+	tinyjsonF9969694DecodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL2(&r, v)
+	return r.Error()
 }
 
 // UnmarshalTinyJSON supports tinyjson.Unmarshaler interface
@@ -228,9 +270,23 @@ func tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL
 	out.RawByte('}')
 }
 
+// MarshalJSON supports json.Marshaler interface
+func (v SetHeListParams) MarshalJSON() ([]byte, error) {
+	w := jwriter.Writer{}
+	tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL3(&w, v)
+	return w.Buffer.BuildBytes(), w.Error
+}
+
 // MarshalTinyJSON supports tinyjson.Marshaler interface
 func (v SetHeListParams) MarshalTinyJSON(w *jwriter.Writer) {
 	tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL3(w, v)
+}
+
+// UnmarshalJSON supports json.Unmarshaler interface
+func (v *SetHeListParams) UnmarshalJSON(data []byte) error {
+	r := jlexer.Lexer{Data: data}
+	tinyjsonF9969694DecodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL3(&r, v)
+	return r.Error()
 }
 
 // UnmarshalTinyJSON supports tinyjson.Unmarshaler interface
@@ -319,9 +375,23 @@ func tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL
 	out.RawByte('}')
 }
 
+// MarshalJSON supports json.Marshaler interface
+func (v SetBlockedNamesParams) MarshalJSON() ([]byte, error) {
+	w := jwriter.Writer{}
+	tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL4(&w, v)
+	return w.Buffer.BuildBytes(), w.Error
+}
+
 // MarshalTinyJSON supports tinyjson.Marshaler interface
 func (v SetBlockedNamesParams) MarshalTinyJSON(w *jwriter.Writer) {
 	tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL4(w, v)
+}
+
+// UnmarshalJSON supports json.Unmarshaler interface
+func (v *SetBlockedNamesParams) UnmarshalJSON(data []byte) error {
+	r := jlexer.Lexer{Data: data}
+	tinyjsonF9969694DecodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL4(&r, v)
+	return r.Error()
 }
 
 // UnmarshalTinyJSON supports tinyjson.Unmarshaler interface
@@ -378,9 +448,23 @@ func tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL
 	out.RawByte('}')
 }
 
+// MarshalJSON supports json.Marshaler interface
+func (v ListTokenParams) MarshalJSON() ([]byte, error) {
+	w := jwriter.Writer{}
+	tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL5(&w, v)
+	return w.Buffer.BuildBytes(), w.Error
+}
+
 // MarshalTinyJSON supports tinyjson.Marshaler interface
 func (v ListTokenParams) MarshalTinyJSON(w *jwriter.Writer) {
 	tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL5(w, v)
+}
+
+// UnmarshalJSON supports json.Unmarshaler interface
+func (v *ListTokenParams) UnmarshalJSON(data []byte) error {
+	r := jlexer.Lexer{Data: data}
+	tinyjsonF9969694DecodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL5(&r, v)
+	return r.Error()
 }
 
 // UnmarshalTinyJSON supports tinyjson.Unmarshaler interface
@@ -437,16 +521,110 @@ func tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL
 	out.RawByte('}')
 }
 
+// MarshalJSON supports json.Marshaler interface
+func (v ListPoolParams) MarshalJSON() ([]byte, error) {
+	w := jwriter.Writer{}
+	tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL6(&w, v)
+	return w.Buffer.BuildBytes(), w.Error
+}
+
 // MarshalTinyJSON supports tinyjson.Marshaler interface
 func (v ListPoolParams) MarshalTinyJSON(w *jwriter.Writer) {
 	tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL6(w, v)
+}
+
+// UnmarshalJSON supports json.Unmarshaler interface
+func (v *ListPoolParams) UnmarshalJSON(data []byte) error {
+	r := jlexer.Lexer{Data: data}
+	tinyjsonF9969694DecodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL6(&r, v)
+	return r.Error()
 }
 
 // UnmarshalTinyJSON supports tinyjson.Unmarshaler interface
 func (v *ListPoolParams) UnmarshalTinyJSON(l *jlexer.Lexer) {
 	tinyjsonF9969694DecodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL6(l, v)
 }
-func tinyjsonF9969694DecodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL7(in *jlexer.Lexer, out *ContractInfo) {
+func tinyjsonF9969694DecodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL7(in *jlexer.Lexer, out *DeclineListingParams) {
+	isTopLevel := in.IsStart()
+	if in.IsNull() {
+		if isTopLevel {
+			in.Consumed()
+		}
+		in.Skip()
+		return
+	}
+	in.Delim('{')
+	for !in.IsDelim('}') {
+		key := in.UnsafeFieldName(false)
+		in.WantColon()
+		if in.IsNull() {
+			in.Skip()
+			in.WantComma()
+			continue
+		}
+		switch key {
+		case "name":
+			out.Name = string(in.String())
+		case "contract":
+			out.Contract = string(in.String())
+		case "reason":
+			out.Reason = string(in.String())
+		default:
+			in.SkipRecursive()
+		}
+		in.WantComma()
+	}
+	in.Delim('}')
+	if isTopLevel {
+		in.Consumed()
+	}
+}
+func tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL7(out *jwriter.Writer, in DeclineListingParams) {
+	out.RawByte('{')
+	first := true
+	_ = first
+	{
+		const prefix string = ",\"name\":"
+		out.RawString(prefix[1:])
+		out.String(string(in.Name))
+	}
+	{
+		const prefix string = ",\"contract\":"
+		out.RawString(prefix)
+		out.String(string(in.Contract))
+	}
+	{
+		const prefix string = ",\"reason\":"
+		out.RawString(prefix)
+		out.String(string(in.Reason))
+	}
+	out.RawByte('}')
+}
+
+// MarshalJSON supports json.Marshaler interface
+func (v DeclineListingParams) MarshalJSON() ([]byte, error) {
+	w := jwriter.Writer{}
+	tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL7(&w, v)
+	return w.Buffer.BuildBytes(), w.Error
+}
+
+// MarshalTinyJSON supports tinyjson.Marshaler interface
+func (v DeclineListingParams) MarshalTinyJSON(w *jwriter.Writer) {
+	tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL7(w, v)
+}
+
+// UnmarshalJSON supports json.Unmarshaler interface
+func (v *DeclineListingParams) UnmarshalJSON(data []byte) error {
+	r := jlexer.Lexer{Data: data}
+	tinyjsonF9969694DecodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL7(&r, v)
+	return r.Error()
+}
+
+// UnmarshalTinyJSON supports tinyjson.Unmarshaler interface
+func (v *DeclineListingParams) UnmarshalTinyJSON(l *jlexer.Lexer) {
+	tinyjsonF9969694DecodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL7(l, v)
+}
+func tinyjsonF9969694DecodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL8(in *jlexer.Lexer, out *ContractInfo) {
 	isTopLevel := in.IsStart()
 	if in.IsNull() {
 		if isTopLevel {
@@ -508,7 +686,7 @@ func tinyjsonF9969694DecodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL
 		in.Consumed()
 	}
 }
-func tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL7(out *jwriter.Writer, in ContractInfo) {
+func tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL8(out *jwriter.Writer, in ContractInfo) {
 	out.RawByte('{')
 	first := true
 	_ = first
@@ -556,12 +734,26 @@ func tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL
 	out.RawByte('}')
 }
 
+// MarshalJSON supports json.Marshaler interface
+func (v ContractInfo) MarshalJSON() ([]byte, error) {
+	w := jwriter.Writer{}
+	tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL8(&w, v)
+	return w.Buffer.BuildBytes(), w.Error
+}
+
 // MarshalTinyJSON supports tinyjson.Marshaler interface
 func (v ContractInfo) MarshalTinyJSON(w *jwriter.Writer) {
-	tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL7(w, v)
+	tinyjsonF9969694EncodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL8(w, v)
+}
+
+// UnmarshalJSON supports json.Unmarshaler interface
+func (v *ContractInfo) UnmarshalJSON(data []byte) error {
+	r := jlexer.Lexer{Data: data}
+	tinyjsonF9969694DecodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL8(&r, v)
+	return r.Error()
 }
 
 // UnmarshalTinyJSON supports tinyjson.Unmarshaler interface
 func (v *ContractInfo) UnmarshalTinyJSON(l *jlexer.Lexer) {
-	tinyjsonF9969694DecodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL7(l, v)
+	tinyjsonF9969694DecodeGithubComVscEcoDexContractsContractsDexRouterV2TjAMCL8(l, v)
 }

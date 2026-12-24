@@ -49,6 +49,13 @@ type ListTokenParams struct {
 }
 
 //tinyjson:json
+type DeclineListingParams struct {
+	Name     string `json:"name"`
+	Contract string `json:"contract"`
+	Reason   string `json:"reason"`
+}
+
+//tinyjson:json
 type SuspendListingParams struct {
 	Name      string `json:"name"`
 	Suspended bool   `json:"suspended"`
