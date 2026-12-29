@@ -36,6 +36,7 @@ const (
 	keyListing      = "lst-tok-"   // lst-tok-{name} -> {1|0}|{token contract}|{pool}, 1 for live
 	heReservedKey   = "r|"         // HE list contract: r|{name} -> the HE issuer
 	heFinalizedKey  = "f|"         // HE list contract: f|{name} -> the live token contract
+	heMoverKey      = "mv"         // -> the account that carries out what issuers asked for
 	tokenMigrateKey = "mig"        // migration build: absent, or migrationLive once live
 	migrationLive   = "live"
 	maxListedNames  = 200       // block_names: names per call
@@ -208,7 +209,8 @@ func flag(on bool) string {
 
 // ListToken lists the caller's token. A finalized HE token goes live at once,
 // unless its name is a big-coin ticker; every other token waits for
-// approve_listing, and holds no name and takes no swap until then.
+// approve_listing, and holds no name and takes no swap until then. An HE token can
+// also be listed by the mover, see isMover.
 //
 //go:wasmexport list_token
 func ListToken(payload *string) *string {
@@ -217,7 +219,7 @@ func ListToken(payload *string) *string {
 	var p ListTokenParams
 	checkJson(tinyjson.Unmarshal(payloadOf(payload), &p))
 	token, migrated := checkToken(p)
-	if token.owner != caller {
+	if token.owner != caller && !(migrated && isMover(caller)) {
 		abortPermission("only the token's owner can list it")
 	}
 	blocked := getStr(keyBlockedName+p.Name) != ""
@@ -321,6 +323,21 @@ type tokenFacts struct {
 	decimals int
 }
 
+// heState reads the HE list contract.
+func heState(key string) string {
+	if v := sdk.ContractStateGet(getStr(keyHeList), key); v != nil {
+		return *v
+	}
+	return ""
+}
+
+// isMover: the account the DAO named on the HE list contract to carry out what the
+// issuers of HE tokens asked for there.
+func isMover(caller string) bool {
+	m := heState(heMoverKey)
+	return m != "" && caller == "hive:"+m
+}
+
 // checkToken is every check a token must pass to be registered, at list_token
 // and again at approve_listing. migrated: the name belongs to an HE token and
 // this contract is the one that took it over.
@@ -358,15 +375,8 @@ func checkToken(p ListTokenParams) (token tokenFacts, migrated bool) {
 	}
 	token.owner = read("owner")
 
-	he := getStr(keyHeList)
-	heRead := func(key string) string {
-		if v := sdk.ContractStateGet(he, key); v != nil {
-			return *v
-		}
-		return ""
-	}
-	if heRead(heReservedKey+p.Name) != "" {
-		if heRead(heFinalizedKey+p.Name) != p.Contract {
+	if heState(heReservedKey+p.Name) != "" {
+		if heState(heFinalizedKey+p.Name) != p.Contract {
 			abortInput("the name " + p.Name + " is reserved for its Hive Engine token")
 		}
 		migrated = true
@@ -390,9 +400,9 @@ func registerListed(p ListTokenParams, decimals int) {
 
 // ---- listing a pool ----
 
-// ListPool registers the HBD pool of the caller's self-listed token. There is
-// nothing to approve: every condition is read from the chain. The pool may be
-// empty.
+// ListPool registers the HBD pool of the caller's self-listed token, or of an HE token
+// when the caller is the mover. There is nothing to approve: every condition is read
+// from the chain. The pool may be empty.
 //
 //go:wasmexport list_pool
 func ListPool(payload *string) *string {
@@ -404,7 +414,9 @@ func ListPool(payload *string) *string {
 	if !ok {
 		abortInput("not a self-listed token: " + logSafe(p.Token))
 	}
-	if owner := sdk.ContractStateGet(l.contract, "owner"); owner == nil || *owner != caller {
+	owner := sdk.ContractStateGet(l.contract, "owner")
+	byOwner := owner != nil && *owner == caller
+	if !byOwner && !(heState(heFinalizedKey+p.Token) == l.contract && isMover(caller)) {
 		abortPermission("only the token's owner can list its pool")
 	}
 	assertListingLive(p.Token, l)
@@ -441,6 +453,8 @@ func ListPool(payload *string) *string {
 		abortInput("the pool holds another token contract than the listed one")
 	case read(types.KeyRouter) != sdk.GetEnv().ContractId:
 		abortInput("the pool belongs to another router")
+	case !byOwner && read(types.KeyFee) != string([]byte{types.DefaultBaseFeeBps}): // a pool's fee is for good
+		abortInput("only the token's owner can list a pool with another fee")
 	case read(types.KeyCurve) != "":
 		abortInput("a self-listed pool cannot be a stable pool")
 	}
