@@ -256,6 +256,87 @@ func TestSelfListing_DeclinedWithAReason(t *testing.T) {
 	require.Equal(t, "x", w.ct.StateGet(slRouter, "lst-no-other-"+slOther))
 }
 
+// A token that is still to be made: the yes is to exactly what was asked for, and only the
+// mover can use it.
+func TestSelfListing_AskedForBeforeItIsMade(t *testing.T) {
+	const mover, ask = "hive:he-mover", "hive:bob:3:1000000000:250000000:28:4:My coin: the best"
+	const pend, yes, no = "lst-pend-newcoin-" + ask, "lst-yes-newcoin", "lst-no-newcoin-" + ask
+	w := slSetup(t)
+	w.ct.StateSet(slHeList, "mv", "he-mover")
+
+	// Only in one's own name, only for a name that is free, only as one plain line.
+	w.refused(w.list(slIssuer, "newcoin", ask), "only its owner can ask")
+	w.refused(w.list("hive:bo", "newcoin", ask), "only its owner can ask")
+	w.refused(w.list(mover, "newcoin", ask), "only its owner can ask")
+	w.refused(w.list(slDao, "newcoin", ask), "only its owner can ask")
+	for _, bad := range []string{ask + "|x", ask + "\u00e9", ask + strings.Repeat("x", 281-len(ask))} {
+		w.refused(w.list(slBob, "newcoin", bad), "plain characters")
+	}
+	w.ok(w.list(slBob, "newcoin", ask+strings.Repeat("x", 280-len(ask))))
+	w.refused(w.list(slBob, "New", ask), "lowercase")
+	w.refused(w.list(slBob, "hive", ask), "already registered")
+	w.ct.StateSet(slHeList, "r|leo", slIssuer)
+	w.refused(w.list(slBob, "leo", ask), "reserved")
+	w.ok(w.call(slDao, slRouter, "set_blocked_names", `{"names":["btc"],"blocked":true}`))
+	w.refused(w.list(slBob, "btc", ask), "big-coin list")
+
+	// Nobody but the DAO says yes, and a no or a take back needs a new ask.
+	w.refused(w.approve(slDao, "newcoin", ask), "no pending listing")
+	w.ok(w.list(slBob, "newcoin", ask))
+	require.Equal(t, "1", w.ct.StateGet(slRouter, pend))
+	require.Empty(t, w.ct.StateGet(slRouter, "asset-newcoin"))
+	for _, who := range []string{slBob, slIssuer, mover} {
+		w.refused(w.approve(who, "newcoin", ask), "contract owner")
+	}
+	w.refused(w.approve(slDao, "newcoin", strings.Replace(ask, ":3:", ":4:", 1)), "no pending listing")
+	w.refused(w.decline(slIssuer, "newcoin", ask, "x"), "contract owner")
+	w.refused(w.decline("hive:bo", "newcoin", ask, "x"), "contract owner")
+	w.refused(w.decline(mover, "newcoin", ask, "x"), "contract owner")
+	w.ok(w.decline(slBob, "newcoin", ask, "Taken back by its owner."))
+	require.Equal(t, "Taken back by its owner.", w.ct.StateGet(slRouter, no))
+	w.refused(w.approve(slDao, "newcoin", ask), "no pending listing") // its money is on the way back
+	w.ok(w.list(slBob, "newcoin", ask))
+	w.ok(w.decline(slDao, "newcoin", ask, "x"))
+	w.refused(w.approve(slDao, "newcoin", ask), "no pending listing")
+
+	// The rules at the time of the yes count.
+	w.ok(w.list(slBob, "newcoin", ask))
+	w.ok(w.call(slDao, slRouter, "set_blocked_names", `{"names":["newcoin"],"blocked":true}`))
+	w.refused(w.approve(slDao, "newcoin", ask), "big-coin list")
+	w.ok(w.call(slDao, slRouter, "set_blocked_names", `{"names":["newcoin"],"blocked":false}`))
+	r := w.ok(w.approve(slDao, "newcoin", ask))
+	t.Logf("VERDICT approve what is not made yet: %d RC, log %v", r.RcUsed, r.Logs)
+	require.Equal(t, ask, w.ct.StateGet(slRouter, yes))
+	require.Empty(t, w.ct.StateGet(slRouter, pend))
+
+	// The name is held for it. Its owner cannot undo the yes: from here on it is being made.
+	w.refused(w.approve(slDao, "newcoin", ask), "no pending listing")
+	w.refused(w.decline(slBob, "newcoin", ask, "x"), "no pending listing")
+	w.refused(w.list(slBob, "newcoin", ask), "already registered")
+	w.refused(w.list(slIssuer, "newcoin", strings.Replace(ask, "bob", "issuer", 1)), "already registered")
+
+	// Somebody else's token of that name waits like any other, also the asker's own.
+	w.token(slOther, "NEWCOIN", dexcontracts.TokenNoPauseWasm)
+	w.ok(w.list(slIssuer, "newcoin", slOther))
+	require.Empty(t, w.ct.StateGet(slRouter, "asset-newcoin"))
+	require.Equal(t, ask, w.ct.StateGet(slRouter, yes))
+
+	// The mover's is live at once, and that uses the yes up.
+	w.token(slToken, "NEWCOIN", dexcontracts.TokenNoPauseWasm)
+	w.ok(w.call(slIssuer, slToken, "changeOwner", `{"newOwner":"`+mover+`"}`))
+	w.refused(w.list(slIssuer, "newcoin", slToken), "only the token's owner")
+	w.ok(w.list(mover, "newcoin", slToken))
+	require.Contains(t, w.ct.StateGet(slRouter, "asset-newcoin"), slToken)
+	require.Empty(t, w.ct.StateGet(slRouter, yes))
+	w.refused(w.approve(slDao, "newcoin", slOther), "already registered")
+
+	// Without a yes the mover's own token waits too.
+	w.token(slSecond, "SECOND", dexcontracts.TokenNoPauseWasm)
+	w.ok(w.call(slIssuer, slSecond, "changeOwner", `{"newOwner":"`+mover+`"}`))
+	w.ok(w.list(mover, "second", slSecond))
+	require.Empty(t, w.ct.StateGet(slRouter, "asset-second"))
+}
+
 func TestSelfListing_WholePathOfABrandNewToken(t *testing.T) {
 	w := slSetup(t)
 	w.token(slToken, "NEWCOIN", dexcontracts.TokenNoPauseWasm)

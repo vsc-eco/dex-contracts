@@ -24,6 +24,11 @@ import (
 //
 // Tokens and pools the DAO registered (register_token, register_pool) go through
 // none of this.
+//
+// A new token can be asked for before it is made. Then "hive:{owner}:{what it should
+// be}" stands for its contract, in list_token and in the DAO's answer: the yes is to
+// exactly that. Only after it the mover makes the token and its pool, with what the
+// owner paid it on Hive, and gives them to the owner. After a no it pays all back.
 
 // State keys. A name is lowercase letters and digits, so '-' cannot occur in it.
 const (
@@ -33,6 +38,7 @@ const (
 	keyBlockedName  = "lst-block-" // lst-block-{name} -> "1": big-coin ticker
 	keyPending      = "lst-pend-"  // lst-pend-{name}-{contract} -> "1"
 	keyDeclined     = "lst-no-"    // lst-no-{name}-{contract} -> why, until the owner asks again
+	keyApproved     = "lst-yes-"   // lst-yes-{name} -> what was asked for, until the mover lists it
 	keyListing      = "lst-tok-"   // lst-tok-{name} -> {1|0}|{token contract}|{pool}, 1 for live
 	heReservedKey   = "r|"         // HE list contract: r|{name} -> the HE issuer
 	heFinalizedKey  = "f|"         // HE list contract: f|{name} -> the live token contract
@@ -218,22 +224,56 @@ func ListToken(payload *string) *string {
 	assertOpen()
 	var p ListTokenParams
 	checkJson(tinyjson.Unmarshal(payloadOf(payload), &p))
+	if isAsked(p) {
+		if !strings.HasPrefix(p.Contract, caller+":") {
+			abortPermission("only its owner can ask for a token")
+		}
+		if !plainText(p.Contract) {
+			abortInput("what is asked for needs 1 to 280 plain characters, without '|'")
+		}
+		checkFree(p.Name)
+		wait(p, caller)
+		return nil
+	}
 	token, migrated := checkToken(p)
-	if token.owner != caller && !(migrated && isMover(caller)) {
+	mover := isMover(caller)
+	if token.owner != caller && !(migrated && mover) {
 		abortPermission("only the token's owner can list it")
 	}
 	blocked := getStr(keyBlockedName+p.Name) != ""
-	if migrated && !blocked {
+	if !blocked && (migrated || mover && getStr(keyApproved+p.Name) != "") {
+		sdk.StateDeleteObject(keyApproved + p.Name)
 		registerListed(p, token.decimals)
 		return nil
 	}
 	if blocked && !migrated {
 		abortInput("the name " + p.Name + " is on the big-coin list")
 	}
+	wait(p, caller)
+	return nil
+}
+
+func wait(p ListTokenParams, caller string) {
 	setStr(pendingKey(p), "1")
 	sdk.StateDeleteObject(declinedKey(p))
 	sdk.Log("lst_pend|n=" + p.Name + "|c=" + p.Contract + "|by=" + caller)
-	return nil
+}
+
+// isAsked: the token is not made yet.
+func isAsked(p ListTokenParams) bool { return strings.HasPrefix(p.Contract, "hive:") }
+
+// checkFree: a token that is still to be made can have this name.
+func checkFree(name string) {
+	switch {
+	case !isValidTokenName(name):
+		abortInput("token name must contain only lowercase ASCII letters and digits")
+	case isAssetRegistered(name) || getStr(keyApproved+name) != "":
+		abortInput("asset already registered")
+	case getStr(keyBlockedName+name) != "":
+		abortInput("the name " + name + " is on the big-coin list")
+	case heState(heReservedKey+name) != "":
+		abortInput("the name " + name + " is reserved for its Hive Engine token")
+	}
 }
 
 // ApproveListing is the DAO's yes to a pending token, or to one it declined before.
@@ -245,6 +285,16 @@ func ApproveListing(payload *string) *string {
 	requireOwner()
 	var p ListTokenParams
 	checkJson(tinyjson.Unmarshal(payloadOf(payload), &p))
+	if isAsked(p) { // after a no the money went back, so there it takes a new list_token
+		if getStr(pendingKey(p)) == "" {
+			abortNotPending(p)
+		}
+		checkFree(p.Name)
+		sdk.StateDeleteObject(pendingKey(p))
+		setStr(keyApproved+p.Name, p.Contract)
+		sdk.Log("lst_yes|n=" + p.Name + "|c=" + p.Contract)
+		return nil
+	}
 	if getStr(pendingKey(p)) == "" && getStr(declinedKey(p)) == "" {
 		abortNotPending(p)
 	}
@@ -256,13 +306,16 @@ func ApproveListing(payload *string) *string {
 }
 
 // DeclineListing is the DAO's no to a pending token, with the reason its owner reads.
-// It is not for good: the owner can ask again, and the DAO can still approve.
+// It is not for good: the owner can ask again, and the DAO can still approve. Who asked
+// for a token that is not made yet can take that back here.
 //
 //go:wasmexport decline_listing
 func DeclineListing(payload *string) *string {
-	requireOwner()
 	var p DeclineListingParams
 	checkJson(tinyjson.Unmarshal(payloadOf(payload), &p))
+	if !strings.HasPrefix(p.Contract, activeUser()+":") {
+		requireOwner()
+	}
 	if !plainText(p.Reason) {
 		abortInput("the reason needs 1 to 280 plain characters, without '|'")
 	}
